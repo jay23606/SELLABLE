@@ -105,6 +105,16 @@ def test_cart_that_disagrees_with_search_fails(shop, answer, expected):
     assert expected in detail
 
 
+def test_search_line_uses_singular_for_one_product_and_variant(shop):
+    def search_detail(products):
+        shop(products, {v["id"]: (2000, "USD") for p in products for v in p})
+        [search] = [c["detail"] for c in sc.check("shop.example")["checks"] if c["name"] == "search"]
+        return search
+
+    assert search_detail([[_variant("a")]]) == "1 product, 1 variant with a price and stock state"
+    assert search_detail([[_variant("a")], [_variant("b")]]) == "2 products, 2 variants with a price and stock state"
+
+
 def test_sold_out_item_the_cart_accepts_fails(shop):
     shop([[_variant("gone", available=False)]], {"gone": (2000, "USD")})
     result = sc.check("shop.example")
