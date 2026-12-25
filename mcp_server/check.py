@@ -34,7 +34,7 @@ _wait_on_429: ContextVar[bool] = ContextVar("wait_on_429", default=True)
 MINOR_DIGITS = {"JPY": 0, "KRW": 0, "VND": 0, "CLP": 0, "ISK": 0, "KWD": 3, "BHD": 3, "OMR": 3, "JOD": 3, "TND": 3}
 
 
-HOST = re.compile(r"^[a-z0-9.-]+\.[a-z]{2,}", re.I)
+HOST = re.compile(r"^[a-z0-9.-]+\.(?:[a-z]{2,}|xn--[a-z0-9-]+)", re.I)
 
 
 class CannotCheck(Exception):
@@ -192,6 +192,10 @@ def check_public(payload) -> dict:
 
 def _host(store: str) -> str:
     host = urlsplit(store if "//" in store else f"https://{store}").netloc.lower()
+    try:
+        host = host.encode("idna").decode("ascii")  # www.müller.de -> www.xn--mller-kva.de
+    except UnicodeError as exc:
+        raise CannotCheck(f"{_text(store)} is not a store address") from exc
     if not HOST.fullmatch(host):
         raise CannotCheck(f"{_text(store)} is not a store address")
     return host

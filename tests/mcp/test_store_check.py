@@ -267,6 +267,18 @@ def test_website_rejects_other_payloads(payload):
         sc.check_public(payload)
 
 
+@pytest.mark.parametrize("store, host", [
+    ("www.müller.de", "www.xn--mller-kva.de"),
+    ("shop.xn--h2brj9c", "shop.xn--h2brj9c"),
+    ("https://WWW.Müller.de/products/x", "www.xn--mller-kva.de"),
+])
+def test_host_accepts_internationalized_and_punycode_store_names(store, host):
+    assert sc._host(store) == host
+    for bad in ("127.0.0.1", "localhost", "shop.example:8080", "user@shop.example", "shop", ""):
+        with pytest.raises(sc.CannotCheck, match="is not a store address"):
+            sc._host(bad)
+
+
 def test_money_uses_the_currency_minor_unit():
     assert [sc._money(1500, c) for c in ("USD", "JPY", "KWD")] == ["15.00 USD", "1500 JPY", "1.500 KWD"]
 
